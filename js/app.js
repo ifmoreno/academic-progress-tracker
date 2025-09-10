@@ -4,6 +4,7 @@
 let subjects = [];
 let addedSubjects = [];
 let selectedSubject = null;
+let currentSearchResults = []; // Store current search results for onclick
 
 // Block requirements
 const blockRequirements = {
@@ -88,26 +89,52 @@ function setupEventListeners() {
     exportButton.addEventListener('click', exportReport);
 }
 
+// Check if a block has reached or exceeded its credit limit
+function isBlockComplete(blockName) {
+    const currentCredits = addedSubjects
+        .filter(item => item.block === blockName)
+        .reduce((sum, item) => sum + (parseInt(item.subject.credits) || 0), 0);
+    
+    return currentCredits >= blockRequirements[blockName];
+}
+
+// Check if adding a subject would exceed block limit
+function wouldExceedBlockLimit(blockName, subjectCredits) {
+    const currentCredits = addedSubjects
+        .filter(item => item.block === blockName)
+        .reduce((sum, item) => sum + (parseInt(item.subject.credits) || 0), 0);
+    
+    return (currentCredits + parseInt(subjectCredits)) > blockRequirements[blockName];
+}
+
 // Show all available subjects
 function showAllSubjects() {
     const resultsDiv = document.getElementById('searchResults');
     
-    // Filter subjects that haven't been added yet
-    const availableSubjects = subjects.filter(subject => 
-        subject.name && !isSubjectAlreadyAdded(subject.name)
-    );
+    // Filter subjects that haven't been added yet AND have available blocks
+    const availableSubjects = subjects.filter(subject => {
+        if (!subject.name || isSubjectAlreadyAdded(subject.name)) {
+            return false;
+        }
+        // Check if this subject has at least one available block
+        const availableBlocks = getAvailableBlocks(subject);
+        return availableBlocks.length > 0;
+    });
+
+    // Store for onclick access
+    currentSearchResults = availableSubjects;
 
     if (availableSubjects.length === 0) {
-        resultsDiv.innerHTML = '<div class="search-result-item"><div class="search-result-name">All subjects have been added!</div></div>';
+        resultsDiv.innerHTML = '<div class="search-result-item"><div class="search-result-name">All available subjects have been added!</div></div>';
         resultsDiv.style.display = 'block';
         return;
     }
 
     // Build results HTML - limit to first 12 for better UX
     let resultsHTML = '';
-    availableSubjects.slice(0, 12).forEach(subject => {
+    availableSubjects.slice(0, 12).forEach((subject, index) => {
         resultsHTML += `
-            <div class="search-result-item" onclick="selectSubject('${subject.name}')">
+            <div class="search-result-item" onclick="selectSubjectByIndex(${index})">
                 <div class="search-result-name">${subject.name}</div>
                 <div class="search-result-credits">${subject.credits} credits</div>
             </div>
@@ -132,11 +159,18 @@ function showAllSubjects() {
 function showSearchResults(query) {
     const resultsDiv = document.getElementById('searchResults');
     
-    // Filter subjects based on query
-    const filteredSubjects = subjects.filter(subject => 
-        subject.name && subject.name.toLowerCase().includes(query) &&
-        !isSubjectAlreadyAdded(subject.name)
-    );
+    // Filter subjects based on query AND available blocks
+    const filteredSubjects = subjects.filter(subject => {
+        if (!subject.name || !subject.name.toLowerCase().includes(query) || isSubjectAlreadyAdded(subject.name)) {
+            return false;
+        }
+        // Check if this subject has at least one available block
+        const availableBlocks = getAvailableBlocks(subject);
+        return availableBlocks.length > 0;
+    });
+
+    // Store for onclick access
+    currentSearchResults = filteredSubjects;
 
     if (filteredSubjects.length === 0) {
         resultsDiv.style.display = 'none';
@@ -145,9 +179,9 @@ function showSearchResults(query) {
 
     // Build results HTML
     let resultsHTML = '';
-    filteredSubjects.slice(0, 8).forEach(subject => {
+    filteredSubjects.slice(0, 8).forEach((subject, index) => {
         resultsHTML += `
-            <div class="search-result-item" onclick="selectSubject('${subject.name}')">
+            <div class="search-result-item" onclick="selectSubjectByIndex(${index})">
                 <div class="search-result-name">${subject.name}</div>
                 <div class="search-result-credits">${subject.credits} credits</div>
             </div>
@@ -168,6 +202,17 @@ function isSubjectAlreadyAdded(subjectName) {
     return addedSubjects.some(item => item.subject.name === subjectName);
 }
 
+// Select a subject by index from current search results
+function selectSubjectByIndex(index) {
+    if (index < 0 || index >= currentSearchResults.length) {
+        console.error('Invalid subject index:', index);
+        return;
+    }
+    
+    const subject = currentSearchResults[index];
+    selectSubject(subject.name);
+}
+
 // Select a subject from search results
 function selectSubject(subjectName) {
     selectedSubject = subjects.find(s => s.name === subjectName);
@@ -182,28 +227,36 @@ function selectSubject(subjectName) {
     const availableBlocks = getAvailableBlocks(selectedSubject);
 
     if (availableBlocks.length === 1) {
-        // Auto-assign if only one option
-        addSubjectToBlock(selectedSubject, availableBlocks[0]);
+        // Check if we can add to this block before auto-assigning
+        const block = availableBlocks[0];
+        if (wouldExceedBlockLimit(block, selectedSubject.credits)) {
+            showAlert(`Cannot add ${selectedSubject.name}: Would exceed ${getBlockDisplayName(block)} credit limit (${blockRequirements[block]} credits)`, 'warning');
+            clearSearchInput();
+            return;
+        }
+        // Auto-assign if only one option and it's valid
+        addSubjectToBlock(selectedSubject, block);
     } else if (availableBlocks.length > 1) {
         // Show block selection
         showBlockSelection(availableBlocks);
     } else {
-        showAlert('This subject cannot be assigned to any block', 'warning');
+        showAlert('This subject cannot be assigned to any available block', 'warning');
+        clearSearchInput();
     }
 }
 
-// Get available blocks for a subject
+// Get available blocks for a subject (only non-complete blocks)
 function getAvailableBlocks(subject) {
     const blocks = [];
     
-    if (subject.compulsory === '1') blocks.push('compulsory');
-    if (subject.comp_elective_i === '1') blocks.push('comp_elective_i');
-    if (subject.comp_elective_ii === '1') blocks.push('comp_elective_ii');
-    if (subject.comp_elective_ii_seminar === '1') blocks.push('comp_elective_ii');
-    if (subject.quantitative_spec === '1') blocks.push('specialisation');
-    if (subject.agricultural_spec === '1') blocks.push('specialisation');
-    if (subject.optional_area === '1') blocks.push('optional');
-    if (subject.thesis === '1') blocks.push('thesis');
+    if (subject.compulsory === '1' && !isBlockComplete('compulsory')) blocks.push('compulsory');
+    if (subject.comp_elective_i === '1' && !isBlockComplete('comp_elective_i')) blocks.push('comp_elective_i');
+    if (subject.comp_elective_ii === '1' && !isBlockComplete('comp_elective_ii')) blocks.push('comp_elective_ii');
+    if (subject.comp_elective_ii_seminar === '1' && !isBlockComplete('comp_elective_ii')) blocks.push('comp_elective_ii');
+    if (subject.quantitative_spec === '1' && !isBlockComplete('specialisation')) blocks.push('specialisation');
+    if (subject.agricultural_spec === '1' && !isBlockComplete('specialisation')) blocks.push('specialisation');
+    if (subject.optional_area === '1' && !isBlockComplete('optional')) blocks.push('optional');
+    if (subject.thesis === '1' && !isBlockComplete('thesis')) blocks.push('thesis');
     
     return blocks;
 }
@@ -226,7 +279,13 @@ function showBlockSelection(availableBlocks) {
     };
 
     availableBlocks.forEach(block => {
-        blockSelect.innerHTML += `<option value="${block}">${blockNames[block]}</option>`;
+        // Check if adding this subject would exceed the limit
+        const wouldExceed = wouldExceedBlockLimit(block, selectedSubject.credits);
+        const optionText = wouldExceed ? 
+            `${blockNames[block]} (Would exceed limit)` : 
+            blockNames[block];
+        
+        blockSelect.innerHTML += `<option value="${block}" ${wouldExceed ? 'disabled' : ''}>${optionText}</option>`;
     });
 
     assignmentDiv.style.display = 'block';
@@ -242,11 +301,25 @@ function addSelectedSubject() {
         return;
     }
 
+    // Final validation before adding
+    if (wouldExceedBlockLimit(selectedBlock, selectedSubject.credits)) {
+        showAlert(`Cannot add ${selectedSubject.name}: Would exceed ${getBlockDisplayName(selectedBlock)} credit limit`, 'warning');
+        return;
+    }
+
     addSubjectToBlock(selectedSubject, selectedBlock);
 }
 
 // Add subject to block
 function addSubjectToBlock(subject, block) {
+    // Final check before adding
+    if (wouldExceedBlockLimit(block, subject.credits)) {
+        showAlert(`Cannot add ${subject.name}: Would exceed ${getBlockDisplayName(block)} credit limit (${blockRequirements[block]} credits)`, 'warning');
+        clearSearchInput();
+        hideBlockSelection();
+        return;
+    }
+
     // Add to added subjects list
     addedSubjects.push({
         subject: subject,
@@ -260,7 +333,11 @@ function addSubjectToBlock(subject, block) {
     updateAddedSubjectsList();
     updateProgressDashboard();
     
-    showAlert(`${subject.name} added to ${getBlockDisplayName(block)}`, 'success');
+    // Check if block is now complete
+    const isComplete = isBlockComplete(block);
+    const completionMessage = isComplete ? ' (Block now complete!)' : '';
+    
+    showAlert(`${subject.name} added to ${getBlockDisplayName(block)}${completionMessage}`, 'success');
 }
 
 // Get display name for block
@@ -286,6 +363,7 @@ function cancelAddSubject() {
 // Clear search input
 function clearSearchInput() {
     document.getElementById('subjectSearch').value = '';
+    currentSearchResults = [];
 }
 
 // Hide block selection
@@ -357,6 +435,12 @@ function updateProgressDashboard() {
         if (progressBar) {
             progressBar.style.width = percentage + '%';
             progressBar.textContent = Math.round(percentage) + '%';
+            
+            // Change color if complete
+            if (completed >= required) {
+                progressBar.classList.remove('bg-info', 'bg-warning', 'bg-secondary', 'bg-dark');
+                progressBar.classList.add('bg-success');
+            }
         }
 
         // Update text
@@ -366,7 +450,17 @@ function updateProgressDashboard() {
             if (block === 'comp_elective_ii') {
                 additionalText = ' (including 6C seminar)';
             }
-            textElement.textContent = `${completed} / ${required} credits${additionalText}`;
+            
+            // Add warning if exceeded
+            const warningText = completed > required ? ' ⚠️ Exceeded' : '';
+            textElement.textContent = `${completed} / ${required} credits${additionalText}${warningText}`;
+            
+            // Change text color if exceeded
+            if (completed > required) {
+                textElement.style.color = '#dc3545'; // Bootstrap danger color
+            } else {
+                textElement.style.color = ''; // Reset to default
+            }
         }
     });
 
@@ -478,6 +572,7 @@ function generateReportHTML(data) {
             .subject-list { margin-top: 10px; }
             .subject { padding: 5px 0; border-bottom: 1px solid #eee; }
             .credits { font-weight: bold; color: #28a745; }
+            .exceeded { color: #dc3545; font-weight: bold; }
         </style>
     </head>
     <body>
@@ -523,6 +618,7 @@ function generateBlockReportHTML(data) {
         const required = blockRequirements[block];
         const percentage = Math.min((completed / required) * 100, 100);
         const subjects = data.blockSubjects[block];
+        const isExceeded = completed > required;
 
         html += `
             <div class="block">
@@ -530,7 +626,11 @@ function generateBlockReportHTML(data) {
                 <div class="progress-bar">
                     <div class="progress-fill" style="width: ${percentage}%"></div>
                 </div>
-                <p><span class="credits">${completed} / ${required} credits</span> (${Math.round(percentage)}% complete)</p>
+                <p>
+                    <span class="credits ${isExceeded ? 'exceeded' : ''}">${completed} / ${required} credits</span> 
+                    (${Math.round(percentage)}% complete)
+                    ${isExceeded ? '<span class="exceeded"> - EXCEEDED</span>' : ''}
+                </p>
                 
                 ${subjects.length > 0 ? `
                     <div class="subject-list">
