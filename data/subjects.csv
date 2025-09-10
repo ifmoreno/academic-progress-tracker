@@ -1,0 +1,30 @@
+name,credits,compulsory,comp_elective_i,comp_elective_ii,comp_elective_ii_seminar,quantitative_spec,agricultural_spec,optional_area,thesis
+Development Economics I,6,1,0,0,0,0,0,0,0
+Development Economics II,6,1,0,0,0,0,0,0,0
+Socioeconomics of Rural Development and Food Security,6,1,0,0,0,0,0,0,0
+Econometrics I,6,0,1,1,0,0,0,0,0
+Econometrics II,6,0,1,1,0,0,0,0,0
+Advanced Econometrics,6,0,0,1,0,1,0,1,0
+Economics of Crime,6,0,0,1,1,0,0,1,0
+Games in Development Economics,6,0,0,1,1,0,0,1,0
+Agricultural Policy Analysis,6,0,0,1,1,0,1,1,0
+International Trade in Agriculture,6,0,0,1,0,0,1,0,0
+Development Finance,6,0,0,1,0,1,0,1,0
+Microfinance and Financial Inclusion,6,0,0,1,1,1,0,1,0
+Political Economy of Development,6,0,0,1,1,1,0,1,0
+Environmental Economics,6,0,0,1,0,0,1,1,0
+Rural Development Project Evaluation,6,0,0,1,0,0,1,0,0
+Quantitative Methods in Development Economics,6,0,0,1,0,1,0,1,0
+Behavioral Economics,6,0,0,1,1,1,0,1,0
+Food Security and Nutrition,6,0,0,1,0,0,1,1,0
+International Development Policy,6,0,0,1,0,1,0,1,0
+Agricultural Value Chains,6,0,0,1,0,0,1,1,0
+Applied Development Economics,6,0,0,1,1,1,1,1,0
+Research Methods in Economics,6,0,0,1,0,1,1,1,0
+Machine Learning for Development,6,0,0,1,0,1,0,1,0
+Big Data Analytics,6,0,0,0,0,0,0,1,0
+Business Law,6,0,0,0,0,0,0,1,0
+Sustainable Agriculture,6,0,0,0,0,0,1,1,0
+Climate Change and Agriculture,6,0,0,1,0,0,1,1,0
+Voluntary Internship,6,0,0,0,0,0,0,1,0
+Master's Thesis,30,0,0,0,0,0,0,0,1

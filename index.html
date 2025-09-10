@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Progress Tracker - Development Economics</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Papa Parse for CSV -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Custom CSS -->
+    <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <header class="row bg-primary text-white py-3 mb-4">
+            <div class="col">
+                <h1 class="h3 mb-0">📊 Academic Progress Tracker</h1>
+                <p class="mb-0">Master's Programme in Development Economics</p>
+            </div>
+        </header>
+
+        <div class="row">
+            <!-- Left Panel: Add Subjects -->
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5>🔍 Add Completed Subjects</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Subject Search -->
+                        <div class="mb-3 position-relative">
+                            <label for="subjectSearch" class="form-label">Search Subject:</label>
+                            <input type="text" class="form-control" id="subjectSearch" 
+                                   placeholder="Type subject name..." autocomplete="off">
+                            <div id="searchResults" class="search-results"></div>
+                        </div>
+
+                        <!-- Block Assignment (hidden by default) -->
+                        <div id="blockAssignment" class="mb-3" style="display: none;">
+                            <label for="blockSelect" class="form-label">Assign to Block:</label>
+                            <select class="form-select" id="blockSelect">
+                                <option value="">Select block...</option>
+                            </select>
+                            <button type="button" class="btn btn-success mt-2" id="addSubject">Add Subject</button>
+                            <button type="button" class="btn btn-secondary mt-2" id="cancelAdd">Cancel</button>
+                        </div>
+
+                        <!-- Added Subjects List -->
+                        <div class="mt-4">
+                            <h6>📚 Added Subjects:</h6>
+                            <div id="addedSubjects" class="added-subjects-list">
+                                <p class="text-muted">No subjects added yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Progress Dashboard -->
+            <div class="col-md-8">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>📈 Progress Dashboard</h5>
+                        <button type="button" class="btn btn-outline-primary" id="exportReport">
+                            📄 Export Report
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <!-- Overall Progress -->
+                        <div class="mb-4">
+                            <h6>Overall Progress</h6>
+                            <div class="progress mb-2">
+                                <div class="progress-bar" role="progressbar" style="width: 0%" id="overallProgress">
+                                    0%
+                                </div>
+                            </div>
+                            <p class="text-muted mb-0" id="overallText">0 / 120 credits completed</p>
+                        </div>
+
+                        <!-- Progress by Block -->
+                        <div class="row">
+                            <!-- Compulsory Subjects -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-primary">Compulsory Subjects</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: 0%" 
+                                             id="progress-compulsory"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-compulsory">0 / 18 credits</small>
+                                </div>
+                            </div>
+
+                            <!-- Compulsory Elective I -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-info">Compulsory Elective I</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-info" role="progressbar" style="width: 0%" 
+                                             id="progress-comp_elective_i"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-comp_elective_i">0 / 6 credits</small>
+                                </div>
+                            </div>
+
+                            <!-- Compulsory Elective II -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-warning">Compulsory Elective II</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-warning" role="progressbar" style="width: 0%" 
+                                             id="progress-comp_elective_ii"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-comp_elective_ii">0 / 36 credits (including 6C seminar)</small>
+                                </div>
+                            </div>
+
+                            <!-- Specialisation -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-success">Specialisation</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: 0%" 
+                                             id="progress-specialisation"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-specialisation">0 / 12 credits</small>
+                                </div>
+                            </div>
+
+                            <!-- Optional Area -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-secondary">Optional Area</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-secondary" role="progressbar" style="width: 0%" 
+                                             id="progress-optional"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-optional">0 / 18 credits</small>
+                                </div>
+                            </div>
+
+                            <!-- Master's Thesis -->
+                            <div class="col-12 mb-3">
+                                <div class="block-progress">
+                                    <h6 class="text-dark">Master's Thesis</h6>
+                                    <div class="progress mb-1">
+                                        <div class="progress-bar bg-dark" role="progressbar" style="width: 0%" 
+                                             id="progress-thesis"></div>
+                                    </div>
+                                    <small class="text-muted" id="text-thesis">0 / 30 credits</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>
